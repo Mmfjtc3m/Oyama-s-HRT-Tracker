@@ -991,6 +991,9 @@ export const EN_BASE = {
     'lab.date': 'Blood drawn',
     'lab.value': 'Estradiol level',
     'lab.value_t': 'Testosterone level',
+    'lab.value_prl': 'Prolactin level',
+    'label.prl': 'Prolactin',
+    'lab.prl_ref': 'Typical reference: under about 25 ng/mL (varies by lab).',
     'lab.dual_hint':
         'You may complete either or both fields; they are saved as separate entries with the same timestamp.',
     'lab.empty': 'No lab results yet',
