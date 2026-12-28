@@ -3,6 +3,7 @@ import {
     LabResult,
     SimulationResult,
     isT_LabUnit,
+    isPRL_LabUnit,
     labDoseContext,
     labInModelUnit,
     rawModelAtLab,
@@ -65,7 +66,7 @@ export function labDetailsText(labs: LabResult[], events: DoseEvent[], sim: Simu
             const pct = model != null ? labVsModelPct(labInModelUnit(lab), model) : null;
             return [
                 localStamp(lab.timeH),
-                isT ? 'testosterone' : 'estradiol',
+                isPRL_LabUnit(lab.unit) ? 'prolactin' : isT ? 'testosterone' : 'estradiol',
                 String(lab.concValue),
                 lab.unit,
                 lab.assay ? ASSAY_TEXT[lab.assay] : 'not sure',
@@ -75,7 +76,7 @@ export function labDetailsText(labs: LabResult[], events: DoseEvent[], sim: Simu
                 ctx?.holdMin != null ? String(ctx.holdMin) : '',
                 ctx ? trim1(ctx.hoursBefore) : '',
                 model != null ? (isT ? String(Math.round(model)) : trim1(model)) : '',
-                isT ? 'ng/dL' : 'pg/mL',
+                isPRL_LabUnit(lab.unit) ? 'ng/mL' : isT ? 'ng/dL' : 'pg/mL',
                 pct != null ? `${pct > 0 ? '+' : ''}${pct}%` : '',
             ];
         });

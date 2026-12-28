@@ -98,7 +98,7 @@ export interface MergeImportedDataResult {
 
 const otherModeFor = (mode: ModeKey): ModeKey => (mode === 'transmasc' ? 'transfem' : 'transmasc');
 
-const VALID_LAB_UNITS = new Set(['pg/ml', 'pmol/l', 'ng/dl', 'nmol/l']);
+const VALID_LAB_UNITS = new Set(['pg/ml', 'pmol/l', 'ng/dl', 'nmol/l', 'ng/ml']);
 
 const finiteNumber = (raw: unknown): number | null => {
     if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;

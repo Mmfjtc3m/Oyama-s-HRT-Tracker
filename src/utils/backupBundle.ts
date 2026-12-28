@@ -467,7 +467,13 @@ const validateLabResult = (raw: unknown, path: string, now?: number): Validation
     if (!isRecordId(raw.id)) return { error: `${path}: id must be a non-empty string and not a prototype name` };
     if (!isFiniteNumber(raw.timeH)) return { error: `${path}: timeH must be finite` };
     if (!isFiniteNumber(raw.concValue)) return { error: `${path}: concValue must be finite` };
-    if (raw.unit !== 'pg/ml' && raw.unit !== 'pmol/l' && raw.unit !== 'ng/dl' && raw.unit !== 'nmol/l')
+    if (
+        raw.unit !== 'pg/ml' &&
+        raw.unit !== 'pmol/l' &&
+        raw.unit !== 'ng/dl' &&
+        raw.unit !== 'nmol/l' &&
+        raw.unit !== 'ng/ml'
+    )
         return { error: `${path}: unknown lab unit` };
     if (raw.assay !== undefined && raw.assay !== null && !isLabAssay(raw.assay))
         return { error: `${path}: unknown lab assay` };

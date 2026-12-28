@@ -316,7 +316,9 @@ export const sanitizeImportedLabResults = (raw: any): LabResult[] => {
             const timeNum = Number(timeH);
             const valNum = Number(concValue);
             const unitVal =
-                unit === 'pg/ml' || unit === 'pmol/l' || unit === 'ng/dl' || unit === 'nmol/l' ? unit : 'pmol/l';
+                unit === 'pg/ml' || unit === 'pmol/l' || unit === 'ng/dl' || unit === 'nmol/l' || unit === 'ng/ml'
+                    ? unit
+                    : 'pmol/l';
             return {
                 id: typeof item.id === 'string' ? item.id : uuidv4(),
                 timeH: timeNum,

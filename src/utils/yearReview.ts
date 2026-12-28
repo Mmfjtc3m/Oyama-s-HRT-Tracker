@@ -6,7 +6,15 @@
    and those are plans, not a record. Taking a patch off ends a dose and isn't
    one, as in the heatmap. Days are the device's own calendar days. */
 
-import { Ester, isT_LabUnit, Route, type DoseEvent, type LabResult, type SimulationResult } from '../domain';
+import {
+    Ester,
+    isE2_LabUnit,
+    isT_LabUnit,
+    Route,
+    type DoseEvent,
+    type LabResult,
+    type SimulationResult,
+} from '../domain';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -287,7 +295,7 @@ export function reviewYear({
             now,
         ),
         labs: labResults
-            .filter(l => isT_LabUnit(l.unit) === isTransmasc && inYear(msOf(l)))
+            .filter(l => (isTransmasc ? isT_LabUnit(l.unit) : isE2_LabUnit(l.unit)) && inYear(msOf(l)))
             .sort((a, b) => a.timeH - b.timeH),
     };
 }
