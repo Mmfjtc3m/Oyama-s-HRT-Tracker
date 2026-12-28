@@ -1,4 +1,4 @@
-import { DoseEvent, LabResult, activeCompoundName, isT_LabUnit } from '../domain';
+import { DoseEvent, LabResult, activeCompoundName, isPRL_LabUnit, isT_LabUnit } from '../domain';
 import { formatDate } from '../utils/helpers';
 import { Lang } from '../i18n/translations';
 
@@ -37,7 +37,7 @@ export const exportToCSV = (data: ExportData): string => {
         rows.push([
             t('export.val.lab'),
             date,
-            isT_LabUnit(l.unit) ? 'Testosterone' : 'Estradiol',
+            isPRL_LabUnit(l.unit) ? 'Prolactin' : isT_LabUnit(l.unit) ? 'Testosterone' : 'Estradiol',
             l.concValue,
             l.unit,
             '-',

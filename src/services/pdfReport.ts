@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { autoTable, type CellInput, type UserOptions } from 'jspdf-autotable';
-import { DoseEvent, ExtraKey, LabResult, Route, isT_LabUnit } from '../domain';
+import { DoseEvent, ExtraKey, LabResult, Route, isPRL_LabUnit, isT_LabUnit } from '../domain';
 import { TRANSLATIONS } from '../i18n/translations';
 import { clinicalUnit } from '../utils/clinicalUnit';
 import { toDayKey } from '../utils/helpers';
@@ -92,7 +92,8 @@ function dosesByMonth(events: DoseEvent[]): { month: string; rows: string[][] }[
     return months;
 }
 
-const labName = (l: LabResult) => (isT_LabUnit(l.unit) ? 'Testosterone' : 'Estradiol');
+const labName = (l: LabResult) =>
+    isPRL_LabUnit(l.unit) ? 'Prolactin' : isT_LabUnit(l.unit) ? 'Testosterone' : 'Estradiol';
 const labValue = (l: LabResult) => `${l.concValue} ${clinicalUnit(l.unit)}`;
 
 /** The period and the latest result of each test. A dose logged ahead of time has not happened, so it doesn't count. */
