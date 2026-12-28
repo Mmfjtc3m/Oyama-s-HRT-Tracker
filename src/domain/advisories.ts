@@ -2,7 +2,7 @@
 import { Ester, ExtraKey, Route } from './types';
 import type { DoseEvent, LabResult } from './types';
 import { getToE2Factor, isEstradiolEster, isTestosteroneEster } from './constants';
-import { convertToNgDl, convertToPgMl, isT_LabUnit } from './labs';
+import { convertToNgDl, convertToPgMl, isE2_LabUnit, isT_LabUnit } from './labs';
 import { _plannedWearH, patchRemovalTimes } from './shared/patch';
 
 // --- Dose advisory ("you've taken a lot" heads-up) ---
@@ -401,7 +401,7 @@ function _latestLab(labs: LabResult[], convert: (r: LabResult) => number): { tim
  * days of each other. Not medical advice.
  */
 export function getHormoneLevelAdvisory(results: LabResult[]): HormoneLevelAdvisory | null {
-    const e2Labs = results.filter(r => !isT_LabUnit(r.unit));
+    const e2Labs = results.filter(r => isE2_LabUnit(r.unit));
     const tLabs = results.filter(r => isT_LabUnit(r.unit));
     if (!e2Labs.length || !tLabs.length) return null;
 

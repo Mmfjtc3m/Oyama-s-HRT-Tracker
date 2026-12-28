@@ -159,7 +159,7 @@ export interface LabResult {
     timeH: number;
     concValue: number; // Value in the user's unit
     // E2 units (transfem) or T units (transmasc). Kept in one field for storage simplicity.
-    unit: 'pg/ml' | 'pmol/l' | 'ng/dl' | 'nmol/l';
+    unit: 'pg/ml' | 'pmol/l' | 'ng/dl' | 'nmol/l' | 'ng/ml'; // ng/ml = prolactin
     // How the lab measured it, when the person knows. Immunoassays read
     // estradiol higher than LC-MS/MS at low levels, so a lab compared with the
     // model means more when the method is known. Absent means not sure.

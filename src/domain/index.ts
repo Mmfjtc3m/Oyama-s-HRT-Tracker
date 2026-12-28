@@ -131,6 +131,8 @@ export {
     convertToPgMl,
     convertToNgDl,
     isT_LabUnit,
+    isE2_LabUnit,
+    isPRL_LabUnit,
     E2_PK_UNIT_FACTORS,
     e2PgMlToPmolL,
     e2PmolLToPgMl,
