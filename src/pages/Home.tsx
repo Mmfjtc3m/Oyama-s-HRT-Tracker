@@ -9,12 +9,14 @@ import {
     getDoseAdvisory,
     getHormoneLevelAdvisory,
     isT_LabUnit,
+    isE2_LabUnit,
     CPA_MIN_NGML,
     isModeledAdjunct,
     interpolateConcentration_Adjunct,
 } from '../domain';
 import type { E2Projection } from '../domain/calibration';
 import ResultChart from '../components/ResultChart';
+import AdjunctMiniChart from '../components/AdjunctMiniChart';
 import DoseHeatmap from '../components/DoseHeatmap';
 import DoseAdvisoryNotice from '../components/DoseAdvisory';
 import RollingNumber from '../components/RollingNumber';
@@ -167,7 +169,7 @@ const Home: React.FC<HomeProps> = ({
         return year !== null && yearsLogged(events, now).includes(year) ? year : null;
     }, [events, nowH]);
     const hormoneAdvisory = React.useMemo(() => getHormoneLevelAdvisory(labResults), [labResults]);
-    const hasLabForMode = labResults.some(l => (isTransmasc ? isT_LabUnit(l.unit) : !isT_LabUnit(l.unit)));
+    const hasLabForMode = labResults.some(l => (isTransmasc ? isT_LabUnit(l.unit) : isE2_LabUnit(l.unit)));
     // With no lab yet to anchor the estimate, the way to add one sits by the
     // reading it would correct.
     const showCalibrate = events.length > 0 && !hasLabForMode;
@@ -280,6 +282,19 @@ const Home: React.FC<HomeProps> = ({
               : simulation
                 ? interpolateConcentration_Adjunct(simulation, adjunct, nowH)
                 : null;
+    // Modeled adjuncts beyond the one shown as the companion reading (for
+    // example oral progesterone alongside CPA): each gets its own small
+    // reading under the main pair and its own mini chart under the main
+    // chart, from the same simulation at the same moment.
+    const shownAdjunct = !isTransmasc || currentT <= 0 ? adjunct : undefined;
+    const extraAdjuncts = adjunctEsters
+        .filter(e => e !== shownAdjunct)
+        .map(e => ({
+            ester: e,
+            label: esterName(e, t),
+            value: simulation ? interpolateConcentration_Adjunct(simulation, e, nowH) : null,
+        }))
+        .filter((x): x is { ester: Ester; label: string; value: number } => x.value !== null);
     const companion = isTransmasc
         ? currentT > 0
             ? { label: '', value: currentT / 28.842, decimals: 1, unit: 'nmol/L' }
@@ -619,6 +634,31 @@ const Home: React.FC<HomeProps> = ({
                                     </div>
                                 </div>
 
+                                {extraAdjuncts.length > 0 && (
+                                    <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+                                        {extraAdjuncts.map(x => (
+                                            <p key={x.ester} className="flex items-baseline gap-2">
+                                                <span className={`text-xs font-medium ${muted}`}>
+                                                    {x.label} {t('status.estimate_short')}
+                                                </span>
+                                                <span className="text-xl font-medium tabular-nums">
+                                                    {x.value > 0 ? (
+                                                        <>
+                                                            <RollingNumber value={x.value} decimals={1} />
+                                                            <span className={`text-sm font-normal ${muted}`}>
+                                                                {' '}
+                                                                ng/mL
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <span className={dim}>--</span>
+                                                    )}
+                                                </span>
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+
                                 {/* What the number is, unfolded in place under the
                     readings whose label asked. It used to open as a dialog. */}
                                 <div
@@ -927,6 +967,14 @@ const Home: React.FC<HomeProps> = ({
                                 fillShort={chartFirst}
                                 target={target}
                             />
+                            {extraAdjuncts.map(x => (
+                                <AdjunctMiniChart
+                                    key={x.ester}
+                                    sim={simulation}
+                                    ester={x.ester}
+                                    isDarkMode={isDarkMode}
+                                />
+                            ))}
                         </div>
                         <DoseHeatmap
                             events={events}

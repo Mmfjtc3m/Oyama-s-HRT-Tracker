@@ -10,6 +10,8 @@ import {
     SimulationResult,
     getHormoneLevelAdvisory,
     isT_LabUnit,
+    isE2_LabUnit,
+    isPRL_LabUnit,
     labDoseContext,
     labInModelUnit,
     rawModelAtLab,
@@ -86,7 +88,7 @@ const Lab: React.FC<LabProps> = ({
     // A new entry starts in the units the last lab of each hormone used.
     const [lastE2Unit, lastTUnit] = useMemo(() => {
         const newestFirst = labResults.slice().sort((a, b) => b.timeH - a.timeH);
-        return [newestFirst.find(r => !isT_LabUnit(r.unit))?.unit, newestFirst.find(r => isT_LabUnit(r.unit))?.unit];
+        return [newestFirst.find(r => isE2_LabUnit(r.unit))?.unit, newestFirst.find(r => isT_LabUnit(r.unit))?.unit];
     }, [labResults]);
 
     const lastAssay = useMemo(
@@ -231,6 +233,7 @@ const Lab: React.FC<LabProps> = ({
                                 const isEditing = editingLabId === res.id;
                                 const pt = pointById.get(res.id);
                                 const isT = isT_LabUnit(res.unit);
+                                const isPRL = isPRL_LabUnit(res.unit);
                                 // An estradiol lab the model has no level for is left out
                                 // of calibration, and the row says so. The reason names
                                 // estradiol: in transmasc mode the doses logged are
@@ -238,7 +241,7 @@ const Lab: React.FC<LabProps> = ({
                                 // Testosterone labs are not explained here: in transmasc
                                 // mode nearly every lab is one, and a note on each would
                                 // be noise.
-                                const unused = !pt && !isT;
+                                const unused = !pt && !isT && !isPRL;
                                 // Estradiol compares through calibration's own points;
                                 // testosterone, which nothing calibrates, against the
                                 // model directly, so a transmasc lab reads the same way.
@@ -275,7 +278,7 @@ const Lab: React.FC<LabProps> = ({
                                                         </span>
                                                         <span className={muted}>
                                                             {', '}
-                                                            {t(isT ? 'label.t' : 'label.e2')}
+                                                            {t(isPRL ? 'label.prl' : isT ? 'label.t' : 'label.e2')}
                                                         </span>
                                                     </span>
                                                     <span className={`text-xs tabular-nums ${muted} shrink-0`}>
@@ -321,6 +324,11 @@ const Lab: React.FC<LabProps> = ({
                                                 {unused && (
                                                     <span className={`block text-xs ${muted} mt-1`}>
                                                         {t('lab.not_used')}
+                                                    </span>
+                                                )}
+                                                {isPRL && (
+                                                    <span className={`block text-xs ${muted} mt-1`}>
+                                                        {t('lab.prl_ref')}
                                                     </span>
                                                 )}
                                             </span>
