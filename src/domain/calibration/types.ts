@@ -1,5 +1,5 @@
 import type { DoseEvent, LabAssay, LabResult, Route, SimulationResult } from '../types';
-import { convertToPgMl, isT_LabUnit } from '../labs';
+import { convertToPgMl, isE2_LabUnit } from '../labs';
 import { interpolateConcentration_E2 } from '../simulation/interpolate';
 
 export type CalibrationMethod = 'off' | 'ekf' | 'ou_kalman' | 'mipd' | 'bayes' | 'mcmc';
@@ -60,7 +60,7 @@ export function computeCalibrationPoints(sim: SimulationResult | null, results: 
     };
 
     return results
-        .filter(r => !isT_LabUnit(r.unit))
+        .filter(r => isE2_LabUnit(r.unit))
         .map(r => {
             const obs = convertToPgMl(r.concValue, r.unit);
             let pred = interpolateConcentration_E2(sim, r.timeH);
