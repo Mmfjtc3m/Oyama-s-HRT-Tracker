@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useId } from 'react';
 import { useTranslation } from '../contexts/LanguageContext';
 import { useDialog } from '../contexts/DialogContext';
-import { LabResult, LabAssay, LAB_ASSAYS, isT_LabUnit, convertToPgMl, convertToNgDl } from '../domain';
+import { LabResult, LabAssay, LAB_ASSAYS, isT_LabUnit, isPRL_LabUnit, convertToPgMl, convertToNgDl } from '../domain';
 import { Clock, Close } from './icons';
 import { v4 as uuidv4 } from 'uuid';
 import DateTimePicker from './DateTimePicker';
@@ -34,6 +34,7 @@ const withAssay = (choice: AssayChoice) => (choice === 'unknown' ? {} : { assay:
 
 const E2_UNITS: LabUnit[] = ['pmol/l', 'pg/ml'];
 const T_UNITS: LabUnit[] = ['ng/dl', 'nmol/l'];
+const PRL_UNITS: LabUnit[] = ['ng/ml'];
 
 // A lab value worth saving: a real number above zero. Calibration drops a zero
 // anyway, so Save stays disabled rather than accepting one and doing nothing.
@@ -138,6 +139,7 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
     const [e2Value, setE2Value] = useState('');
     const [tUnit, setTUnit] = useState<LabUnit>(defaultTUnit);
     const [tValue, setTValue] = useState('');
+    const [prlValue, setPrlValue] = useState('');
     const [assay, setAssay] = useState<AssayChoice>(defaultAssay ?? 'unknown');
 
     useEffect(() => {
@@ -154,16 +156,21 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
             setDateStr(iso);
             setE2Value('');
             setTValue('');
+            setPrlValue('');
         }
     }, [resultToEdit]);
 
     const editNum = parseLabValue(editValue);
     const e2Num = parseLabValue(e2Value);
     const tNum = parseLabValue(tValue);
+    const prlNum = parseLabValue(prlValue);
     // A field left empty is fine; one holding something that isn't a value
     // keeps Save disabled, rather than saving the other field and silently
     // dropping this one.
-    const addFieldsOk = (e2Value.trim() === '' || e2Num !== null) && (tValue.trim() === '' || tNum !== null);
+    const addFieldsOk =
+        (e2Value.trim() === '' || e2Num !== null) &&
+        (tValue.trim() === '' || tNum !== null) &&
+        (prlValue.trim() === '' || prlNum !== null);
 
     const handleSave = () => {
         if (!dateStr) return;
@@ -176,12 +183,15 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
             return;
         }
 
-        if (!addFieldsOk || (e2Num === null && tNum === null)) return;
+        if (!addFieldsOk || (e2Num === null && tNum === null && prlNum === null)) return;
         if (e2Num !== null) onSave({ id: uuidv4(), timeH, concValue: e2Num, unit: e2Unit, ...withAssay(assay) });
         if (tNum !== null) onSave({ id: uuidv4(), timeH, concValue: tNum, unit: tUnit, ...withAssay(assay) });
+        if (prlNum !== null) onSave({ id: uuidv4(), timeH, concValue: prlNum, unit: 'ng/ml', ...withAssay(assay) });
     };
 
-    const canSave = resultToEdit ? editNum !== null : addFieldsOk && (e2Num !== null || tNum !== null);
+    const canSave = resultToEdit
+        ? editNum !== null
+        : addFieldsOk && (e2Num !== null || tNum !== null || prlNum !== null);
     const formatWhen = (d: Date) =>
         d.toLocaleString(LOCALE_MAP[lang] || 'en-US', {
             month: 'short',
@@ -191,6 +201,7 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
             minute: '2-digit',
         });
     const editIsT = isT_LabUnit(editUnit);
+    const editIsPRL = isPRL_LabUnit(editUnit);
 
     return (
         <div className="flex flex-col h-full">
@@ -198,8 +209,8 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
                 {resultToEdit ? (
                     <div>
                         <HormoneValueField
-                            label={editIsT ? t('lab.value_t') : t('lab.value')}
-                            units={editIsT ? T_UNITS : E2_UNITS}
+                            label={editIsPRL ? t('lab.value_prl') : editIsT ? t('lab.value_t') : t('lab.value')}
+                            units={editIsPRL ? PRL_UNITS : editIsT ? T_UNITS : E2_UNITS}
                             unit={editUnit}
                             onUnitChange={setEditUnit}
                             value={editValue}
@@ -229,6 +240,16 @@ const LabResultForm: React.FC<LabResultFormProps> = ({
                             />
                             {/* Said under the two figures it is about. */}
                             <p className="mt-2 text-xs text-[var(--text-muted)]">{t('lab.dual_hint')}</p>
+                        </div>
+                        <div>
+                            <HormoneValueField
+                                label={t('lab.value_prl')}
+                                units={PRL_UNITS}
+                                unit="ng/ml"
+                                onUnitChange={() => {}}
+                                value={prlValue}
+                                onValueChange={setPrlValue}
+                            />
                         </div>
                     </>
                 )}

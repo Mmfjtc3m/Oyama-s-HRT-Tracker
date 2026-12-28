@@ -14,6 +14,7 @@ import {
     convertToPgMl,
     convertToNgDl,
     isT_LabUnit,
+    isE2_LabUnit,
     T_ESTERS,
     Ester,
     CPA_MIN_NGML,
@@ -557,7 +558,7 @@ const ResultChart = ({
     const allLabPoints = useMemo(() => {
         if (!labResults.length) return [];
         return labResults
-            .filter(l => (isTransmasc ? isT_LabUnit(l.unit) : !isT_LabUnit(l.unit)))
+            .filter(l => (isTransmasc ? isT_LabUnit(l.unit) : isE2_LabUnit(l.unit)))
             .map(l => ({
                 t: l.timeH * HOUR,
                 v: isTransmasc ? convertToNgDl(l.concValue, l.unit) : convertToPgMl(l.concValue, l.unit),
