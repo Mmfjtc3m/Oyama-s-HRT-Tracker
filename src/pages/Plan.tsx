@@ -19,15 +19,14 @@ import { SettingsListItem, settingsSection } from '../components/SettingsListIte
 import { planToCalendar } from '../utils/planCalendar';
 import type { DoseEvent } from '../domain';
 import { useTranslation } from '../contexts/LanguageContext';
-import { useHRTMode } from '../contexts/HRTModeContext';
 import { useDialog } from '../contexts/DialogContext';
 import CustomRhythm from '../components/CustomRhythm';
 import HoldMinutes from '../components/HoldMinutes';
 import {
+    PLAN_NOTE_MAX,
     PlanItem,
     PlanDraft,
     FREQUENCIES,
-    PLAN_DRUGS,
     customSeed,
     draftToItem,
     isPresetFrequency,
@@ -146,6 +145,18 @@ const AmountFields: React.FC<{
                     )}
                 </div>
             )}
+            <label className="block col-span-2">
+                <span className={labelCls}>{t('plan.note')}</span>
+                <input
+                    type="text"
+                    maxLength={PLAN_NOTE_MAX}
+                    value={draft.note ?? ''}
+                    onChange={e => onChange({ note: e.target.value })}
+                    placeholder={t('plan.note_placeholder')}
+                    className={inputCls}
+                    style={{ fontSize: '16px' }}
+                />
+            </label>
         </>
     );
 };
@@ -161,14 +172,7 @@ interface PlanProps {
 
 const Plan: React.FC<PlanProps> = ({ onBack, plan, onSave, onDelete, events }) => {
     const { t } = useTranslation();
-    const { mode } = useHRTMode();
     const { showDialog } = useDialog();
-
-    // Nothing left to add once every drug of every route is in the plan; custom
-    // medications can always be added again under another name.
-    const canAdd = (Object.keys(PLAN_DRUGS[mode]) as Route[]).some(r =>
-        (PLAN_DRUGS[mode][r] ?? []).some(e => e === Ester.CUSTOM || !plan.some(i => i.route === r && i.ester === e)),
-    );
 
     // An empty plan opens straight into the questions: there is nothing else here to look at yet.
     const [adding, setAdding] = useState(plan.length === 0);
@@ -238,12 +242,12 @@ const Plan: React.FC<PlanProps> = ({ onBack, plan, onSave, onDelete, events }) =
                 onBack={onBack}
                 title={t('plan.title')}
                 actions={
-                    canAdd && (
-                        <button type="button" onClick={() => setAdding(true)} className={`${headerActionAccent}`}>
-                            <Plus size={15} />
-                            <span>{t('plan.add')}</span>
-                        </button>
-                    )
+                    // A drug already in the plan can be added again at another
+                    // amount or rhythm, so this is always offered.
+                    <button type="button" onClick={() => setAdding(true)} className={`${headerActionAccent}`}>
+                        <Plus size={15} />
+                        <span>{t('plan.add')}</span>
+                    </button>
                 }
             />
 
@@ -270,6 +274,11 @@ const Plan: React.FC<PlanProps> = ({ onBack, plan, onSave, onDelete, events }) =
                                                 {item.route === Route.gel &&
                                                     `, ${gelSiteName(item.extras[ExtraKey.gelSite] ?? 0, t)}`}
                                             </p>
+                                            {item.note && (
+                                                <p className={`text-xs mt-0.5 leading-relaxed break-words ${muted}`}>
+                                                    {item.note}
+                                                </p>
+                                            )}
                                         </div>
                                         <ChevronDown
                                             size={16}

@@ -35,7 +35,7 @@ import { useTranslation } from '../contexts/LanguageContext';
 import { useReminderState } from '../hooks/useReminders';
 import { getShareCopy } from '../i18n/share';
 import { Regimen, Supply, supplyStatus } from '../utils/regimen';
-import { PlanItem, planStatus, matchesItem } from '../utils/plan';
+import { PlanItem, planStatus, eventsForPlanItem } from '../utils/plan';
 import { dayTurnH } from '../utils/reminderTimes';
 import { planItemLabel, supplyLabel, dueLabel, fill, fillNodes, esterName } from '../utils/regimenText';
 import PixelSnowwoman from '../components/PixelSnowwoman';
@@ -195,8 +195,8 @@ const Home: React.FC<HomeProps> = ({
         const d = new Date((atH - turnH) * 3600000);
         const dayStartH = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 3600000 + turnH;
         let latest: DoseEvent | null = null;
-        for (const e of events) {
-            if (!matchesItem(item, e) || e.timeH < dayStartH || e.timeH > atH) continue;
+        for (const e of eventsForPlanItem(item, plan, events)) {
+            if (e.timeH < dayStartH || e.timeH > atH) continue;
             if (!latest || e.timeH > latest.timeH) latest = e;
         }
         return latest;
@@ -714,7 +714,7 @@ const Home: React.FC<HomeProps> = ({
                                     // The real moment, not the minute clock: a dose tapped just now must count at once.
                                     const exactH = Date.now() / 3600000;
                                     const turnH = dayTurnOf(item);
-                                    const st = planStatus(item, events, exactH, turnH);
+                                    const st = planStatus(item, events, exactH, turnH, plan);
                                     const sentence =
                                         st.kind === 'taken'
                                             ? 'plan.taken'
@@ -773,6 +773,11 @@ const Home: React.FC<HomeProps> = ({
                                                 >
                                                     {label}
                                                 </span>
+                                                {item.note && (
+                                                    <span className={`block break-words text-xs ${muted}`}>
+                                                        {item.note}
+                                                    </span>
+                                                )}
                                                 <span
                                                     className={`block text-xs ${muted} ${loggedToday ? 'transition-colors group-hover:text-[var(--text)]' : ''}`}
                                                 >
