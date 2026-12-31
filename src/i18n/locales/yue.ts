@@ -802,6 +802,8 @@ export const YUE = {
     'regimen.weekly': '每星期',
     'plan.empty': '未有用藥方案',
     'plan.freq': '用藥頻率',
+    'plan.note': '備註（可選）',
+    'plan.note_placeholder': '例如：朝早食1粒',
     'plan.times_per_day': '每日 {n} 次',
     'plan.alternate': '隔日',
     'plan.biweekly': '每兩個星期',

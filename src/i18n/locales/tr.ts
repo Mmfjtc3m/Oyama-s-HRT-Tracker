@@ -1095,6 +1095,8 @@ export const TR = {
     'plan.empty': 'Henüz plan yok',
     'plan.dose': 'Doz',
     'plan.freq': 'Sıklık',
+    'plan.note': 'Not (isteğe bağlı)',
+    'plan.note_placeholder': 'örn. sabah 1 hap',
     'plan.times_per_day': 'günde {n} kez',
     'plan.alternate': 'iki günde bir',
     'plan.biweekly': 'iki haftada bir',

@@ -1070,6 +1070,8 @@ export const KO = {
     'plan.empty': '아직 계획이 없습니다',
     'plan.dose': '용량',
     'plan.freq': '빈도',
+    'plan.note': '메모(선택)',
+    'plan.note_placeholder': '예: 아침에 1정',
     'plan.times_per_day': '하루 {n}번',
     'plan.alternate': '이틀마다',
     'plan.biweekly': '2주마다',

@@ -310,6 +310,8 @@ export const RU = {
     'plan.empty': 'Плана пока нет',
     'plan.dose': 'Доза',
     'plan.freq': 'Как часто',
+    'plan.note': 'Заметка (необязательно)',
+    'plan.note_placeholder': 'например, 1 таблетка утром',
     'plan.times_per_day': '{n}× в день',
     'plan.alternate': 'через день',
     'plan.biweekly': 'раз в 2 недели',

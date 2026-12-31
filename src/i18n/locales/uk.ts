@@ -311,6 +311,8 @@ export const UK = {
     'plan.empty': 'Плану поки немає',
     'plan.dose': 'Доза',
     'plan.freq': 'Як часто',
+    'plan.note': 'Примітка (необов\'язково)',
+    'plan.note_placeholder': 'наприклад, 1 таблетка вранці',
     'plan.times_per_day': '{n}× на день',
     'plan.alternate': 'через день',
     'plan.biweekly': 'раз на 2 тижні',

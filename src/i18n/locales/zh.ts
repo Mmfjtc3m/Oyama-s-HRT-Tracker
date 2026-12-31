@@ -298,6 +298,8 @@ export const ZH = {
     'plan.empty': '暂无用药方案',
     'plan.dose': '剂量',
     'plan.freq': '多久一次',
+    'plan.note': '备注（可选）',
+    'plan.note_placeholder': '例如：早上服用1颗',
     'plan.times_per_day': '每天 {n} 次',
     'plan.alternate': '每两天',
     'plan.biweekly': '每两周',

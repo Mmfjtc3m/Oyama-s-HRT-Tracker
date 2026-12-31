@@ -310,6 +310,8 @@ export const EN_BASE = {
     'plan.empty': 'No plan yet',
     'plan.dose': 'Dose',
     'plan.freq': 'How often',
+    'plan.note': 'Note (optional)',
+    'plan.note_placeholder': 'e.g. 1 pill in the morning',
     'plan.times_per_day': '{n} times a day',
     'plan.alternate': 'every 2 days',
     'plan.biweekly': 'every 2 weeks',

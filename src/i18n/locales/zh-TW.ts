@@ -1122,6 +1122,8 @@ export const ZH_TW = {
     'plan.empty': '尚無用藥方案',
     'plan.dose': '劑量',
     'plan.freq': '多久一次',
+    'plan.note': '註解（可選）',
+    'plan.note_placeholder': '例如：早上服用1顆',
     'plan.times_per_day': '每天 {n} 次',
     'plan.alternate': '每兩天',
     'plan.biweekly': '每兩週',

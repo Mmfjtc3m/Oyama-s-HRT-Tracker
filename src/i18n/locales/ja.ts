@@ -1111,6 +1111,8 @@ export const JA = {
     'plan.empty': 'まだプランがありません',
     'plan.dose': '用量',
     'plan.freq': '頻度',
+    'plan.note': 'メモ（任意）',
+    'plan.note_placeholder': '例：朝に1錠',
     'plan.times_per_day': '1日{n}回',
     'plan.alternate': '1日おき',
     'plan.biweekly': '2週間ごと',
