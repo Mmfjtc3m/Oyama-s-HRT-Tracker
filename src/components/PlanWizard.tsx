@@ -23,6 +23,7 @@ import {
     PlanDraft,
     FREQUENCIES,
     PLAN_DRUGS,
+    PLAN_NOTE_MAX,
     customSeed,
     draftDoseOk,
     draftHoldOk,
@@ -106,17 +107,17 @@ interface PlanWizardProps {
  * route, so the later screens open already answered and Next is enough when
  * the usual fits.
  */
-const PlanWizard: React.FC<PlanWizardProps> = ({ plan, onAdd, onCancel, aboveNav = true }) => {
+const PlanWizard: React.FC<PlanWizardProps> = ({ onAdd, onCancel, aboveNav = true }) => {
     const { t } = useTranslation();
     const { mode } = useHRTMode();
     // Half-answered questions aren't cut short by the update screen.
     useUpdateHeld();
 
     const routes = Object.keys(PLAN_DRUGS[mode]) as Route[];
-    // A drug by a route is in the plan once; what is already there can't be picked again.
-    // Custom medications are the exception: several differently named ones can share a route.
-    const free = (r: Route) =>
-        (PLAN_DRUGS[mode][r] ?? []).filter(e => e === Ester.CUSTOM || !plan.some(i => i.route === r && i.ester === e));
+    // The same drug by the same route may be added again at another amount or
+    // rhythm (for example 100 mg in the morning and 200 mg in the evening),
+    // so nothing already in the plan is withheld here.
+    const free = (r: Route) => PLAN_DRUGS[mode][r] ?? [];
 
     const [draft, setDraft] = useState<PlanDraft | null>(null);
     const [at, setAt] = useState(0);
@@ -242,7 +243,6 @@ const PlanWizard: React.FC<PlanWizardProps> = ({ plan, onAdd, onCancel, aboveNav
                         <div className="mt-6">
                             {routes.map(r => {
                                 const on = draft?.route === r;
-                                const full = free(r).length === 0;
                                 // A route with one drug skips the drug question, so what it is sold as goes here.
                                 const only = PLAN_DRUGS[mode][r] ?? [];
                                 return (
@@ -252,8 +252,7 @@ const PlanWizard: React.FC<PlanWizardProps> = ({ plan, onAdd, onCancel, aboveNav
                                         onClick={() => pickRoute(r)}
                                         title={t(`regimen.route.${r}`)}
                                         desc={only.length === 1 ? productNames(r, only[0], t) || undefined : undefined}
-                                        note={full ? t('plan.in_plan') : undefined}
-                                        mark={<Doodle name={r} asleep={full} />}
+                                        mark={<Doodle name={r} />}
                                     />
                                 );
                             })}
@@ -269,7 +268,6 @@ const PlanWizard: React.FC<PlanWizardProps> = ({ plan, onAdd, onCancel, aboveNav
                                     onClick={() => pickDrug(e)}
                                     title={drugLabel(e, t)}
                                     desc={productNames(draft.route, e, t) || undefined}
-                                    note={free(draft.route).includes(e) ? undefined : t('plan.in_plan')}
                                 />
                             ))}
                         </div>
@@ -397,6 +395,18 @@ const PlanWizard: React.FC<PlanWizardProps> = ({ plan, onAdd, onCancel, aboveNav
                                 title={t('plan.freq_custom')}
                                 desc={t('plan.freq_custom_desc')}
                             />
+                            <label className="mt-6 block">
+                                <span className="mb-1.5 block text-xs font-medium text-muted">{t('plan.note')}</span>
+                                <input
+                                    type="text"
+                                    maxLength={PLAN_NOTE_MAX}
+                                    value={draft.note ?? ''}
+                                    onChange={e => patch({ note: e.target.value })}
+                                    placeholder={t('plan.note_placeholder')}
+                                    className="input-base w-full text-[var(--text)]"
+                                    style={{ fontSize: '16px' }}
+                                />
+                            </label>
                             <div className="disclosure" data-open={custom} {...(custom ? {} : { inert: '' })}>
                                 <div className="disclosure-inner">
                                     {custom && (
