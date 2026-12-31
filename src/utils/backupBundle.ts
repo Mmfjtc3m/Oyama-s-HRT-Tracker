@@ -44,7 +44,7 @@ import {
 } from '../domain';
 import type { AppTheme } from '../constants';
 import type { Lang } from '../i18n/translations';
-import { legacyCpaItem, normalizePlanItem, type PlanItem } from './plan';
+import { legacyCpaItem, normalizePlanItem, sanitizePlanNote, type PlanItem } from './plan';
 import { normalizeSupply, type Pack, type Supply } from './regimen';
 import { cleanDoseMG } from './cleanDose';
 import { parseTargetRanges, readTargetRanges, type TargetRanges } from './targetRange';
@@ -617,6 +617,7 @@ const validatePlan = (raw: unknown, path: string): Validation<PlanItem> => {
             route: raw.route,
             ester: raw.ester,
             ...(customName ? { customName } : {}),
+            ...(sanitizePlanNote(raw.note) ? { note: sanitizePlanNote(raw.note) } : {}),
             doseMG: raw.doseMG,
             extras: extras as PlanItem['extras'],
             everyDays,

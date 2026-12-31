@@ -25,11 +25,28 @@ export interface PlanItem {
     extras: Partial<Record<ExtraKey, number>>;
     /** User-entered name when `ester` is Ester.CUSTOM. */
     customName?: string;
+    /** Optional user note telling duplicate items apart, e.g. "早上服用1顆". Absent on older data. */
+    note?: string;
     /** One dose day every this many days. 1 is daily; a patch changed twice a week is 3.5. */
     everyDays: number;
     /** Doses on a dose day. Only meaningful when `everyDays` is 1. */
     timesPerDay: number;
 }
+
+/** Longest plan note kept; a short label, not a diary entry. */
+export const PLAN_NOTE_MAX = 60;
+
+/** A plan note as stored: one trimmed line, or undefined when there is none. */
+export const sanitizePlanNote = (raw: unknown): string | undefined => {
+    if (typeof raw !== 'string') return undefined;
+    const cleaned = Array.from(raw, ch => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch))
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, PLAN_NOTE_MAX)
+        .trim();
+    return cleaned || undefined;
+};
 
 export interface Frequency {
     key: string;
@@ -162,6 +179,8 @@ export interface PlanDraft {
     ester: Ester;
     /** User-entered name when `ester` is Ester.CUSTOM. */
     customName?: string;
+    /** Optional note, typed as-is; sanitised when the draft becomes an item. */
+    note?: string;
     /** mg, or µg/day for a patch. */
     dose: string;
     freq: string;
@@ -225,6 +244,7 @@ export const draftToItem = (d: PlanDraft, id: string): PlanItem | null => {
         route: d.route,
         ester: d.ester,
         ...(d.ester === Ester.CUSTOM && customName ? { customName } : {}),
+        ...(sanitizePlanNote(d.note) ? { note: sanitizePlanNote(d.note) } : {}),
         doseMG: isPatch ? 0 : dose,
         extras,
         everyDays: f.everyDays,
@@ -242,6 +262,7 @@ export const itemToDraft = (i: PlanItem): PlanDraft => {
         route: i.route,
         ester: i.ester,
         customName: i.ester === Ester.CUSTOM ? i.customName : undefined,
+        note: i.note,
         dose: String(
             i.route === Route.patchApply ? (i.extras[ExtraKey.releaseRateUGPerDay] ?? 0) : Number(i.doseMG.toFixed(3)),
         ),
@@ -277,6 +298,7 @@ export const normalizePlanItem = (raw: any): PlanItem | null => {
         route: raw.route,
         ester: raw.ester,
         ...(customName ? { customName } : {}),
+        ...(sanitizePlanNote(raw.note) ? { note: sanitizePlanNote(raw.note) } : {}),
         doseMG,
         extras: raw.extras && typeof raw.extras === 'object' ? raw.extras : {},
         everyDays,
@@ -318,6 +340,38 @@ export const matchesItem = (
     e.ester === item.ester &&
     (item.ester !== Ester.CUSTOM || customNameKey(e.customName) === customNameKey(item.customName));
 
+const planAmount = (x: Pick<PlanItem, 'route' | 'doseMG' | 'extras'>) =>
+    x.route === Route.patchApply ? (x.extras[ExtraKey.releaseRateUGPerDay] ?? 0) : x.doseMG;
+
+/**
+ * The logged doses that belong to one plan item. The same drug by the same
+ * route may be in the plan more than once at different amounts (for example
+ * progesterone 100 mg in the morning and 200 mg in the evening): each logged
+ * dose then belongs to the item whose amount it is closest to, so logging the
+ * morning dose does not also mark the evening one taken. With a single item,
+ * or duplicates at the same amount, every matching dose counts, as before.
+ */
+export function eventsForPlanItem(item: PlanItem, plan: PlanItem[], events: DoseEvent[]): DoseEvent[] {
+    const siblings = plan.filter(i =>
+        matchesItem(i, { route: item.route, ester: item.ester, customName: item.customName } as DoseEvent),
+    );
+    const amounts = siblings.map(planAmount);
+    const split = siblings.length > 1 && new Set(amounts).size > 1 && amounts.every(a => a > 0);
+    return events.filter(e => {
+        if (!matchesItem(item, e)) return false;
+        if (!split) return true;
+        const amount = planAmount(e);
+        if (!(amount > 0)) return true;
+        const distance = (a: number) => Math.abs(Math.log(amount / a));
+        const nearest = Math.min(...amounts.map(distance));
+        // On an exact tie the first such item in the plan takes the dose.
+        return (
+            distance(planAmount(item)) === nearest &&
+            siblings.find(i => distance(planAmount(i)) === nearest)?.id === item.id
+        );
+    });
+}
+
 export type PlanStatus =
     /** Today is a dose day and it isn't all logged yet. `done` of `total` are in. */
     | { kind: 'due'; done: number; total: number }
@@ -358,9 +412,15 @@ export function nextDoseDayH(everyDays: number, times: number[]): number {
  * still due. Where a reminder gives the item a time of day close to midnight,
  * `turnH` is when its day begins instead, in hours from midnight (dayTurnH).
  */
-export function planStatus(item: PlanItem, events: DoseEvent[], nowH: number, turnH = 0): PlanStatus {
-    const times = events
-        .filter(e => matchesItem(item, e) && e.timeH <= nowH)
+export function planStatus(
+    item: PlanItem,
+    events: DoseEvent[],
+    nowH: number,
+    turnH = 0,
+    plan: PlanItem[] = [item],
+): PlanStatus {
+    const times = eventsForPlanItem(item, plan, events)
+        .filter(e => e.timeH <= nowH)
         .map(e => e.timeH - turnH)
         .sort((a, b) => a - b);
     const todayH = dayStartH(nowH - turnH);
@@ -396,8 +456,7 @@ export function regimensFromPlan(plan: PlanItem[], events: DoseEvent[], nowH: nu
     return plan
         .map(item => {
             const intervalH = (item.everyDays * 24) / Math.max(1, item.timesPerDay);
-            const all = events
-                .filter(e => matchesItem(item, e))
+            const all = eventsForPlanItem(item, plan, events)
                 .map(e => e.timeH)
                 .sort((a, b) => a - b);
             const past = all.filter(t => t <= nowH);

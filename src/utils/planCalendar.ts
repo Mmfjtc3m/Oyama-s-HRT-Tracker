@@ -1,5 +1,5 @@
 import { DoseEvent } from '../domain';
-import { PlanItem, matchesItem, planStatus } from './plan';
+import { PlanItem, eventsForPlanItem, planStatus } from './plan';
 
 /**
  * The plan as a calendar file (RFC 5545), for the calendar app on the phone
@@ -75,14 +75,16 @@ const later = (d: Date, days: number) => {
 };
 
 /** When the first reminder for an item should ring, and at what time of day the rest follow. */
-function firstDose(item: PlanItem, events: DoseEvent[], nowMs: number): Date {
+function firstDose(item: PlanItem, plan: PlanItem[], events: DoseEvent[], nowMs: number): Date {
     const nowH = nowMs / 3600000;
-    const taken = events.filter(e => matchesItem(item, e) && e.timeH <= nowH).map(e => e.timeH * 3600000);
+    const taken = eventsForPlanItem(item, plan, events)
+        .filter(e => e.timeH <= nowH)
+        .map(e => e.timeH * 3600000);
     const last = taken.length ? Math.max(...taken) : null;
     // The next dose comes round at the time of day the rhythm brings it to:
     // the last one's, or twelve hours on for a patch changed every 3.5 days.
     const due = last !== null ? later(new Date(last), item.everyDays > 1 ? item.everyDays : 0) : null;
-    const status = planStatus(item, events, nowH);
+    const status = planStatus(item, events, nowH, 0, plan);
     const today = dayStart(nowMs);
     let day: number;
     if (status.kind === 'due') day = today;
@@ -100,7 +102,7 @@ export function planToCalendar(plan: PlanItem[], events: DoseEvent[], words: Cal
     const stamp = utc(new Date(nowMs));
     for (const item of plan) {
         const title = words.title(item);
-        const first = firstDose(item, events, nowMs);
+        const first = firstDose(item, plan, events, nowMs);
         // Several doses a day: one series per dose, spread through the day.
         // Every 3.5 days (a patch twice a week): two weekly series 84 hours
         // apart, which every calendar can repeat. Any other part day rounds

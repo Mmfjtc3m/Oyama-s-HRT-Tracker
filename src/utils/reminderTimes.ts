@@ -1,6 +1,6 @@
 import type { DoseEvent } from '../domain';
 import { MAX_REMINDER_TIMES, REMINDER_HORIZON_S, REMINDER_REACH_S, REMINDER_STEP_S } from '../shared/reminderPolicy';
-import { MAX_TIMES_PER_DAY, type PlanItem, matchesItem, nextDoseDayH, planStatus } from './plan';
+import { MAX_TIMES_PER_DAY, type PlanItem, eventsForPlanItem, nextDoseDayH, planStatus } from './plan';
 
 const HOUR_MS = 3_600_000;
 const STEP_MS = REMINDER_STEP_S * 1000;
@@ -16,10 +16,10 @@ export type ReminderClocks = Record<string, number>;
  * rather than read off the log each time, since a dose is logged a little
  * after its reminder and the time would creep later every day.
  */
-export function startingClock(item: PlanItem, events: DoseEvent[], nowMs: number): number {
+export function startingClock(item: PlanItem, events: DoseEvent[], nowMs: number, plan: PlanItem[] = [item]): number {
     const nowH = nowMs / HOUR_MS;
-    const last = events.reduce(
-        (max, e) => (matchesItem(item, e) && e.timeH <= nowH && e.timeH > max ? e.timeH : max),
+    const last = eventsForPlanItem(item, plan, events).reduce(
+        (max, e) => (e.timeH <= nowH && e.timeH > max ? e.timeH : max),
         -Infinity,
     );
     if (last === -Infinity) return FALLBACK_CLOCK;
@@ -64,13 +64,19 @@ const wall = (ms: number, days: number, minute: number): number => {
 const toStep = (ms: number): number => Math.round(ms / STEP_MS) * STEP_MS;
 
 /** When one item is due, from its present day on, without end. */
-function* itemTimes(item: PlanItem, events: DoseEvent[], clock: number, nowMs: number): Generator<number> {
+function* itemTimes(
+    item: PlanItem,
+    plan: PlanItem[],
+    events: DoseEvent[],
+    clock: number,
+    nowMs: number,
+): Generator<number> {
     const nowH = nowMs / HOUR_MS;
     const turnH = dayTurnH(item, clock);
     const today = nowMs - turnH * HOUR_MS;
-    const status = planStatus(item, events, nowH, turnH);
-    const taken = events
-        .filter(e => matchesItem(item, e) && e.timeH <= nowH)
+    const status = planStatus(item, events, nowH, turnH, plan);
+    const taken = eventsForPlanItem(item, plan, events)
+        .filter(e => e.timeH <= nowH)
         .map(e => e.timeH)
         .sort((a, b) => a - b);
 
@@ -119,9 +125,9 @@ export function reminderTimes(plan: PlanItem[], events: DoseEvent[], clocks: Rem
     const next = new Set<number>();
     const later = new Set<number>();
     for (const item of plan) {
-        const clock = clocks[item.id] ?? startingClock(item, events, nowMs);
+        const clock = clocks[item.id] ?? startingClock(item, events, nowMs, plan);
         let found = false;
-        for (const at of itemTimes(item, events, clock, nowMs)) {
+        for (const at of itemTimes(item, plan, events, clock, nowMs)) {
             // Asked this way round, a date too far off to exist ends the list too.
             if (!(at <= (found ? horizonMs : reachMs))) break;
             const s = toStep(at) / 1000;
