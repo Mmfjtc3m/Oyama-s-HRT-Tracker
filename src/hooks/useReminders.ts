@@ -58,7 +58,9 @@ export function useReminderSync({
         const fresh = plan.filter(item => clocks[item.id] === undefined);
         if (fresh.length === 0) return;
         const now = Date.now();
-        setReminderClocks(Object.fromEntries(fresh.map(item => [item.id, startingClock(item, log.current, now)])));
+        setReminderClocks(
+            Object.fromEntries(fresh.map(item => [item.id, startingClock(item, log.current, now, plan)])),
+        );
     }, [on, follows, plan, clocks]);
 
     useEffect(() => {
